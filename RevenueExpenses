@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>City of Solvang — Budget Explorer</title>
+<style>
+/* =====================================================
+   EDITABLE CONFIG IS IN THE <script> BLOCK BELOW
+   Look for "BEGIN EDITABLE CONFIG"
+   ===================================================== */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f4f0;color:#1a1a1a;padding:1.5rem 1rem 3rem;}
+.app{max-width:700px;margin:0 auto;}
+h1{font-size:22px;font-weight:600;color:#1a1a1a;}
+.top-sub{font-size:14px;color:#666;margin-top:3px;margin-bottom:1.5rem;}
+.section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:#999;margin-bottom:10px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.divider{border:none;border-top:1px solid #e0ddd6;margin:1.25rem 0;}
+.slider-item{margin-bottom:1.1rem;}
+.slider-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px;}
+.slider-name{font-size:13px;color:#1a1a1a;flex:1;padding-right:8px;}
+.slider-sub{font-size:11px;color:#999;margin-bottom:3px;}
+.slider-val{font-size:13px;font-weight:600;color:#1a1a1a;min-width:80px;text-align:right;white-space:nowrap;}
+.slider-flag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;margin-left:5px;vertical-align:middle;}
+.flag-council{background:#e1f5ee;color:#0f6e56;}
+.flag-ballot{background:#faece7;color:#993c1d;}
+input[type=range]{width:100%;accent-color:#1d9e75;cursor:pointer;}
+.totals-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:1rem;}
+.tot-card{background:#fff;border-radius:8px;padding:10px 12px;border:1px solid #e0ddd6;}
+.tot-label{font-size:11px;color:#999;margin-bottom:4px;}
+.tot-val{font-size:17px;font-weight:600;color:#1a1a1a;}
+.status-bar{height:5px;border-radius:3px;transition:background 0.3s;margin-bottom:6px;background:#e0ddd6;}
+.status-msg{font-size:13px;margin-bottom:0.75rem;min-height:18px;}
+.windmill-section{display:flex;flex-direction:column;align-items:center;padding:0.5rem 0 1rem;}
+.wlabel{font-size:13px;color:#666;margin-top:8px;text-align:center;max-width:340px;font-style:italic;}
+.card{background:#fff;border:1px solid #e0ddd6;border-radius:12px;padding:1rem 1.25rem;margin-top:0.75rem;}
+.cap-row{display:flex;gap:8px;margin-top:8px;}
+.cap-row input{flex:1;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:13px;outline:none;}
+.cap-row input:focus{border-color:#1d9e75;}
+.cap-btn{padding:8px 16px;background:#1d9e75;color:white;border:none;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap;}
+.cap-btn:hover{background:#0f6e56;}
+.ok-msg{font-size:13px;color:#1d9e75;margin-top:6px;display:none;}
+.err-msg{font-size:13px;color:#e24b4a;margin-top:6px;display:none;}
+.subs-wrap{margin-top:10px;display:none;}
+.subs-label{font-size:11px;color:#999;margin-bottom:6px;}
+.chip{display:inline-block;background:#f5f4f0;border:1px solid #e0ddd6;border-radius:20px;padding:3px 10px;font-size:12px;color:#666;margin:3px 3px 3px 0;cursor:default;}
+.lever-note{font-size:11px;color:#aaa;margin-top:2px;line-height:1.4;}
+.rev-base-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eee;}
+.rev-base-row:last-child{border-bottom:none;}
+.rev-base-name{font-size:13px;color:#666;}
+.rev-base-amt{font-size:13px;color:#1a1a1a;font-weight:500;}
+.rev-total-row{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #ccc;margin-top:4px;}
+.added-row{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid #ccc;margin-top:4px;}
+.disclaimer{font-size:11px;color:#aaa;margin-top:1.5rem;line-height:1.5;}
+@media(max-width:520px){.two-col{grid-template-columns:1fr;}.totals-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<h1 id="city-title">City of Solvang</h1>
+<div class="top-sub" id="fy-label">General Fund budget explorer — FY 2026/27</div>
+
+<div class="two-col">
+  <div>
+    <div class="section-label">Spending — drag to adjust</div>
+    <div id="spend-list"></div>
+  </div>
+  <div>
+    <div class="section-label">Revenue</div>
+    <div class="card" style="margin-top:0;margin-bottom:1rem;padding:0.75rem 1rem;">
+      <div class="section-label" style="font-size:10px;margin-bottom:6px;">Base revenue (fixed)</div>
+      <div id="base-rev-list"></div>
+      <div class="rev-total-row">
+        <span style="font-size:13px;font-weight:600;">Base total</span>
+        <span style="font-size:13px;font-weight:600;" id="base-rev-total">—</span>
+      </div>
+    </div>
+    <div class="section-label" style="font-size:10px;margin-bottom:8px;">Revenue levers — drag to add</div>
+    <div id="rev-levers"></div>
+    <div class="added-row">
+      <span style="font-size:13px;font-weight:600;color:#1d9e75;">Added revenue</span>
+      <span style="font-size:13px;font-weight:600;color:#1d9e75;" id="added-rev-total">+$0</span>
+    </div>
+  </div>
+</div>
+
+<hr class="divider"/>
+
+<div class="totals-grid">
+  <div class="tot-card"><div class="tot-label">Total revenue</div><div class="tot-val" id="t-rev">—</div></div>
+  <div class="tot-card"><div class="tot-label">Total spending</div><div class="tot-val" id="t-spend">—</div></div>
+  <div class="tot-card"><div class="tot-label">Balance</div><div class="tot-val" id="t-net">—</div></div>
+</div>
+<div class="status-bar" id="sbar"></div>
+<div class="status-msg" id="smsg"></div>
+
+<div class="windmill-section">
+  <svg id="wmill" width="220" height="230" viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="wlabel" id="wlabel">Adjust spending and revenue to complete the windmill</div>
+</div>
+
+<div class="card">
+  <div class="section-label">Share your priorities</div>
+  <div style="font-size:13px;color:#666;margin-top:4px;">Balance the budget, then submit your name. Staff will see how the community thinks about tradeoffs.</div>
+  <div class="cap-row">
+    <input type="text" id="sub-name" placeholder="Your name (optional)" maxlength="60"/>
+    <button class="cap-btn" onclick="submitBudget()">Submit my budget</button>
+  </div>
+  <div class="ok-msg" id="ok-msg"></div>
+  <div class="err-msg" id="err-msg"></div>
+  <div class="subs-wrap" id="subs-wrap">
+    <div class="subs-label">Community submissions this session</div>
+    <div id="chips"></div>
+  </div>
+</div>
+
+<div class="disclaimer" id="disclaimer-text"></div>
+
+</div>
+<script>
+/* ==========================================================
+   BEGIN EDITABLE CONFIG
+   Change values here to update the tool for a new year
+   or a different city. No other code needs to change.
+   ========================================================== */
+
+const CONFIG = {
+  cityName: "City of Solvang",
+  fiscalYear: "FY 2026/27",
+  disclaimer: "Numbers reflect the May 27, 2026 preliminary draft budget prepared by Wendy Berry, Administrative Services Director. TOT rate is 14% following passage of Measure E-2024. Sales tax headroom reflects the typical 9.25% statewide cap. Subject to change prior to adoption.",
+
+  baseRevenue: [
+    { name: "Transient Occupancy Tax (14%)", amt: 7000000 },
+    { name: "Sales tax",                     amt: 2127097 },
+    { name: "Property tax",                  amt: 950000  },
+    { name: "Franchise & business fees",     amt: 555000  },
+    { name: "Utility overhead contributions",amt: 761163  },
+    { name: "Interest, grants & other",      amt: 1432911 },
+  ],
+
+  departments: [
+    { name: "City Council",              sub: null,                                          base: 230448,  min: 150000,  max: 350000  },
+    { name: "Community support grants",  sub: "Elverhoj, Theaterfest, Senior Center, others",base: 250000,  min: 0,       max: 400000  },
+    { name: "Law enforcement",           sub: null,                                          base: 1597074, min: 1200000, max: 3566927 },
+    { name: "City services",             sub: "internal city staff and external contracts",  base: 3792163, min: 2800000, max: 4600000 },
+    { name: "Planning & building",       sub: null,                                          base: 617351,  min: 300000,  max: 900000  },
+    { name: "Parks & recreation",        sub: null,                                          base: 1266916, min: 800000,  max: 1800000 },
+    { name: "Tourism",                   sub: null,                                          base: 1116867, min: 700000,  max: 1600000 },
+    { name: "Public works & engineering",sub: "General Fund operations only",                base: 2975849, min: 2000000, max: 3800000 },
+    { name: "Reserves & contingency",    sub: null,                                          base: 483429,  min: 0,       max: 1000000 },
+  ],
+
+  /* Revenue levers — four types supported:
+     "visitors" : percent more overnight visitors (grows TOT proportionally)
+     "tot-rate" : additional TOT percentage points (requires ballot measure)
+     "sales-tax": quarter-percent sales tax increments (requires ballot measure)
+     "fees"     : flat dollar increase in fees/cost recovery (Council action)
+  */
+  revLevers: [
+    {
+      type: "visitors",
+      name: "More visitors",
+      sub: "% increase in overnight stays",
+      note: "Requires marketing investment and has community character tradeoffs. Depends on market conditions.",
+      flag: "council", flagLabel: "No vote needed",
+      min: 0, max: 20, step: 1,
+      totBase: 7000000,
+    },
+    {
+      type: "tot-rate",
+      name: "Raise TOT rate",
+      sub: "Currently 14% — each +1% requires a ballot measure",
+      note: "Solvang is already at 14%, matching LA and San Francisco. Each additional 1% yields ~$500K.",
+      flag: "ballot", flagLabel: "Ballot measure required",
+      min: 0, max: 4, step: 1,
+      totBase: 7000000, currentRate: 14,
+    },
+    {
+      type: "sales-tax",
+      name: "Local sales tax measure",
+      sub: "Currently 8.75% — up to 0.5% headroom before state cap",
+      note: "State law caps most cities at 9.25% combined. Each 0.25% increment yields ~$60K.",
+      flag: "ballot", flagLabel: "Ballot measure required",
+      min: 0, max: 2, step: 1,
+      salesTaxBase: 2127097, currentRate: 8.75,
+    },
+    {
+      type: "fees",
+      name: "Fees and cost recovery",
+      sub: "Permits, recreation, services — Council action only",
+      note: "Increased permit fees, park and recreation fees, and cost recovery on contracted services.",
+      flag: "council", flagLabel: "No vote needed",
+      min: 0, max: 400000, step: 10000,
+    },
+  ],
+};
+
+/* ==========================================================
+   END EDITABLE CONFIG — do not edit below this line
+   ========================================================== */
+
+document.getElementById("city-title").textContent = CONFIG.cityName;
+document.getElementById("fy-label").textContent = "General Fund budget explorer — " + CONFIG.fiscalYear;
+document.getElementById("disclaimer-text").textContent = CONFIG.disclaimer;
+
+const BASE_REV = CONFIG.baseRevenue.reduce((a,b)=>a+b.amt,0);
+let spendVals = CONFIG.departments.map(d=>d.base);
+let leverVals = CONFIG.revLevers.map(()=>0);
+let bladeAngle = 0, bladeRaf = null;
+
+function fmt(n){
+  const abs=Math.abs(Math.round(n));
+  return (n<0?"-":"")+"$"+abs.toLocaleString();
+}
+
+function leverCalc(l, v){
+  if(l.type==="visitors") return Math.round(l.totBase*(v/100));
+  if(l.type==="tot-rate") return Math.round(l.totBase*(v/l.currentRate));
+  if(l.type==="sales-tax") return Math.round(l.salesTaxBase*(v*0.25/l.currentRate));
+  if(l.type==="fees") return v;
+  return 0;
+}
+
+function leverDisplay(l, v){
+  if(v===0) return l.type==="fees"?"+$0":"+0%";
+  const $=leverCalc(l,v);
+  if(l.type==="visitors") return `+${v}% visitors (+${fmt($)})`;
+  if(l.type==="tot-rate") return `+${v}% rate (${l.currentRate+v}% total, +${fmt($)})`;
+  if(l.type==="sales-tax") return `+${(v*0.25).toFixed(2)}% sales tax (+${fmt($)})`;
+  if(l.type==="fees") return `+${fmt(v)} in fees`;
+  return "+$0";
+}
+
+function totalSpend(){return spendVals.reduce((a,b)=>a+b,0);}
+function addedRev(){return leverVals.reduce((s,v,i)=>s+leverCalc(CONFIG.revLevers[i],v),0);}
+function totalRev(){return BASE_REV+addedRev();}
+
+function buildBaseRevList(){
+  document.getElementById("base-rev-total").textContent=fmt(BASE_REV);
+  document.getElementById("base-rev-list").innerHTML=CONFIG.baseRevenue.map(r=>
+    `<div class="rev-base-row"><span class="rev-base-name">${r.name}</span><span class="rev-base-amt">${fmt(r.amt)}</span></div>`
+  ).join("");
+}
+
+function buildSpendList(){
+  document.getElementById("spend-list").innerHTML=CONFIG.departments.map((d,i)=>{
+    const sub=d.sub?`<div class="slider-sub">${d.sub}</div>`:"";
+    return `<div class="slider-item">
+      <div class="slider-hd"><span class="slider-name">${d.name}</span><span class="slider-val" id="sv${i}">${fmt(spendVals[i])}</span></div>
+      ${sub}
+      <input type="range" min="${d.min}" max="${d.max}" value="${spendVals[i]}" step="5000" oninput="onSpend(${i},this.value)" aria-label="${d.name}"/>
+    </div>`;
+  }).join("");
+}
+
+function buildLeverList(){
+  document.getElementById("rev-levers").innerHTML=CONFIG.revLevers.map((l,i)=>{
+    const fc=l.flag==="ballot"?"flag-ballot":"flag-council";
+    return `<div class="slider-item">
+      <div class="slider-hd">
+        <span class="slider-name">${l.name}<span class="slider-flag ${fc}">${l.flagLabel}</span></span>
+        <span class="slider-val" id="lv${i}">${leverDisplay(l,0)}</span>
+      </div>
+      <div class="slider-sub">${l.sub}</div>
+      <input type="range" min="${l.min}" max="${l.max}" value="0" step="${l.step}" oninput="onLever(${i},this.value)" aria-label="${l.name}"/>
+      <div class="lever-note">${l.note}</div>
+    </div>`;
+  }).join("");
+}
+
+function onSpend(i,v){
+  spendVals[i]=parseInt(v);
+  document.getElementById("sv"+i).textContent=fmt(spendVals[i]);
+  update();
+}
+
+function onLever(i,v){
+  leverVals[i]=parseFloat(v);
+  document.getElementById("lv"+i).textContent=leverDisplay(CONFIG.revLevers[i],leverVals[i]);
+  document.getElementById("added-rev-total").textContent="+"+fmt(addedRev());
+  document.getElementById("t-rev").textContent=fmt(totalRev());
+  update();
+}
+
+function update(){
+  const rev=totalRev(),spend=totalSpend(),bal=rev-spend;
+  const pctOff=Math.abs(bal)/rev;
+  document.getElementById("t-rev").textContent=fmt(rev);
+  document.getElementById("t-spend").textContent=fmt(spend);
+  const netEl=document.getElementById("t-net");
+  netEl.textContent=(bal>=0?"+":"")+fmt(bal);
+  const bar=document.getElementById("sbar"),msg=document.getElementById("smsg");
+
+  let stage;
+  if(Math.abs(bal)<10000) stage=5;
+  else if(pctOff<0.05) stage=4;
+  else if(pctOff<0.12) stage=3;
+  else if(pctOff<0.22) stage=2;
+  else stage=1;
+
+  if(stage===5){netEl.style.color="#1d9e75";bar.style.background="#1d9e75";msg.style.color="#0f6e56";msg.textContent="Budget balanced — the windmill is complete!";}
+  else if(bal>0){netEl.style.color="#378add";bar.style.background="#378add";msg.style.color="#185fa5";msg.textContent=fmt(bal)+" surplus — keep adjusting to complete the windmill.";}
+  else if(stage>=3){netEl.style.color="#ba7517";bar.style.background="#ba7517";msg.style.color="#854f0b";msg.textContent=fmt(Math.abs(bal))+" deficit — almost there, keep building!";}
+  else{netEl.style.color="#e24b4a";bar.style.background="#e24b4a";msg.style.color="#a32d2d";msg.textContent=fmt(Math.abs(bal))+" deficit — the windmill is still a pile of bricks.";}
+
+  drawWindmill(stage);
+}
+
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,p){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);if(p)p.appendChild(e);return e;}
+function brick(p,x,y,w,h,fill,studs){
+  el("rect",{x,y,width:w,height:h,rx:"2",fill,stroke:"#00000022","stroke-width":"0.8"},p);
+  if(studs){const sw=w/studs;for(let i=0;i<studs;i++)el("rect",{x:x+i*sw+sw*0.2,y:y-3,width:sw*0.6,height:3,rx:"1",fill,stroke:"#00000022","stroke-width":"0.5"},p);}
+}
+const R="#C91A09",W="#F2F3F2",G="#A0A5A9",DG="#6C6E68",BL="#006CB7",TN="#DEC69C",cx=110;
+
+function drawWindmill(stage){
+  const svg=document.getElementById("wmill");
+  svg.innerHTML="";
+  if(bladeRaf){cancelAnimationFrame(bladeRaf);bladeRaf=null;}
+  const lbl=document.getElementById("wlabel");
+  el("rect",{x:0,y:200,width:220,height:30,fill:"#ddd8c8"},svg);
+
+  if(stage===1){
+    lbl.textContent="Just a pile of bricks — balance the budget to start building";
+    [[30,215,28,10,R,2],[62,215,22,10,W,2],[88,215,26,10,BL,2],[118,215,24,10,R,2],[146,215,20,10,G,1],[170,215,26,10,W,2],
+     [40,204,24,10,W,2],[68,204,28,10,R,2],[100,204,22,10,BL,2],[126,204,26,10,G,2],[156,204,20,10,R,1],
+     [50,193,26,10,TN,2],[80,193,24,10,W,2],[108,193,22,10,R,2],[134,193,28,10,G,2]
+    ].forEach(([x,y,w,h,c,s])=>brick(svg,x,y,w,h,c,s));
+    el("text",{x:110,y:183,"text-anchor":"middle",fill:DG,"font-size":"11","font-style":"italic"},svg).textContent="under construction";
+    return;
+  }
+  for(let row=0;row<2;row++){const y=214-row*11,off=row%2?14:0;for(let i=0;i<5;i++)brick(svg,62+off+i*20,y,18,10,row%2?DG:G,2);}
+  if(stage===2){
+    lbl.textContent="Foundation laid — keep adjusting to build higher";
+    [[68,186,22,10,R,2],[94,186,18,10,W,1],[116,186,24,10,BL,2],[50,175,20,10,W,1],[74,175,26,10,R,2]].forEach(([x,y,w,h,c,s])=>brick(svg,x,y,w,h,c,s));
+    el("text",{x:110,y:165,"text-anchor":"middle",fill:DG,"font-size":"10","font-style":"italic"},svg).textContent="under construction";
+    return;
+  }
+  for(let row=0;row<8;row++){const y=198-row*11,off=row%2?10:0;for(let i=0;i<4;i++)brick(svg,68+off+i*18,y,16,10,row<2?G:W,2);}
+  if(stage===3){
+    lbl.textContent="Tower rising — almost balanced!";
+    [[72,74,16,10,R,2],[92,74,16,10,W,1],[60,63,16,10,W,2],[80,63,18,10,BL,1]].forEach(([x,y,w,h,c,s])=>brick(svg,x,y,w,h,c,s));
+    el("text",{x:110,y:53,"text-anchor":"middle",fill:DG,"font-size":"10","font-style":"italic"},svg).textContent="under construction";
+    return;
+  }
+  for(let row=0;row<3;row++){const w=62-row*12,x=cx-w/2,y=88-row*11;brick(svg,x,y,w,10,row===0?DG:R,Math.max(1,Math.floor(w/16)));}
+  if(stage===4){
+    lbl.textContent="Cap going on — one last push!";
+    brick(svg,85,44,18,10,R,1);brick(svg,108,44,14,10,W,1);
+    el("text",{x:110,y:34,"text-anchor":"middle",fill:DG,"font-size":"10","font-style":"italic"},svg).textContent="under construction";
+    return;
+  }
+  lbl.textContent="Budget balanced — the Solvang windmill is complete!";
+  el("rect",{x:0,y:0,width:220,height:230,fill:"#e8f4f8"},svg);
+  el("rect",{x:0,y:200,width:220,height:30,fill:"#8ab87a"},svg);
+  el("ellipse",{cx:"55",cy:"45",rx:"28",ry:"11",fill:"#fff",opacity:"0.7"},svg);
+  el("ellipse",{cx:"165",cy:"35",rx:"20",ry:"8",fill:"#fff",opacity:"0.6"},svg);
+  for(let row=0;row<2;row++){const y=214-row*11,off=row%2?14:0;for(let i=0;i<5;i++)brick(svg,62+off+i*20,y,18,10,row%2?DG:G,2);}
+  for(let row=0;row<8;row++){const y=198-row*11,off=row%2?10:0;for(let i=0;i<4;i++)brick(svg,68+off+i*18,y,16,10,row<2?G:W,2);}
+  for(let row=0;row<4;row++){const w=66-row*12,x=cx-w/2,y=88-row*11;brick(svg,x,y,w,10,row===0?DG:R,Math.max(1,Math.floor(w/16)));}
+  brick(svg,cx-6,42,12,8,DG,1);
+  el("rect",{x:88,y:158,width:44,height:28,rx:"2",fill:TN,stroke:"#00000022","stroke-width":"0.8"},svg);
+  el("rect",{x:98,y:160,width:12,height:14,rx:"1",fill:"#8a7a6a"},svg);
+  el("rect",{x:112,y:160,width:12,height:10,rx:"1",fill:"#c8d8e8"},svg);
+  el("rect",{x:92,y:114,width:16,height:10,rx:"5",fill:"#c8d8e8",opacity:"0.7"},svg);
+  el("rect",{x:112,y:114,width:16,height:10,rx:"5",fill:"#c8d8e8",opacity:"0.7"},svg);
+  el("ellipse",{cx:"78",cy:"210",rx:"16",ry:"4",fill:"#6a8a5a"},svg);
+  el("ellipse",{cx:"144",cy:"208",rx:"12",ry:"3",fill:"#5a7a4a"},svg);
+  const bg=el("g",{id:"lego-blades"},svg);
+  function makeBlade(deg){
+    const g=el("g",{transform:`rotate(${deg},${cx},44)`},bg);
+    brick(g,cx-4,0,8,44,R,0);
+    [[cx-7,4],[cx+1,12],[cx-7,22],[cx+1,32]].forEach(([bx,by])=>brick(g,bx,by,6,8,W,0));
+  }
+  [0,90,180,270].forEach(makeBlade);
+  el("circle",{cx,cy:"44",r:"6",fill:DG,stroke:"#00000033","stroke-width":"1"},svg);
+  el("circle",{cx,cy:"44",r:"3",fill:"#4a3a2a"},svg);
+  function spin(){bladeAngle+=1.2;const b=document.getElementById("lego-blades");if(b)b.setAttribute("transform",`rotate(${bladeAngle},${cx},44)`);bladeRaf=requestAnimationFrame(spin);}
+  spin();
+}
+
+function submitBudget(){
+  const bal=totalRev()-totalSpend(),pctOff=Math.abs(bal)/totalRev();
+  const ok=document.getElementById("ok-msg"),err=document.getElementById("err-msg");
+  ok.style.display="none";err.style.display="none";
+  if(pctOff>0.05){err.style.display="block";err.textContent="Please balance the budget first ("+fmt(Math.abs(bal))+" remaining).";return;}
+  const name=document.getElementById("sub-name").value.trim()||"Anonymous";
+  const spendSnap=CONFIG.departments.map((d,i)=>d.name+": "+fmt(spendVals[i])).join(" | ");
+  const revSnap=CONFIG.revLevers.map((l,i)=>leverDisplay(l,leverVals[i])).join(" | ");
+  ok.style.display="block";ok.textContent="Submitted — thank you, "+name+"!";
+  document.getElementById("sub-name").value="";
+  const wrap=document.getElementById("subs-wrap");wrap.style.display="block";
+  const chip=document.createElement("span");chip.className="chip";
+  chip.title="Spending: "+spendSnap+" | Revenue: "+revSnap;
+  chip.textContent=name+" "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("chips").appendChild(chip);
+}
+
+buildBaseRevList();
+buildSpendList();
+buildLeverList();
+update();
+</script>
+</body>
+</html>
